@@ -1,7 +1,7 @@
 const PROVIDERS = [
   { key: 'GROQ_API_KEY', url: 'https://api.groq.com/openai/v1/chat/completions', models: ['openai/gpt-oss-120b', 'openai/gpt-oss-20b'] },
   { key: 'OPENROUTER_API_KEY', url: 'https://openrouter.ai/api/v1/chat/completions', models: ['openrouter/free', 'liquid/lfm-2.5-2.6b:free', 'google/gemma-4-26b-a4b-it:free'] },
-  { key: 'OPENAI_API_KEY', url: 'https://api.openai.com/v1/chat/completions', models: ['gpt-4o-mini'] },
+  { key: 'OPENAI_API_KEY', url: 'https://api.openai.com/v1/chat/completions', models: ['gpt-6-luna'] },
 ];
 function jsonResponse(statusCode, data) {
   return { statusCode, headers: { 'Content-Type': 'application/json', 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Methods': 'POST, OPTIONS', 'Access-Control-Allow-Headers': 'Content-Type' }, body: JSON.stringify(data) };
@@ -39,7 +39,11 @@ async function requestReply(prompt, message, history = []) {
           body: JSON.stringify({ model, messages: [{role: 'system', content: prompt}, ...history, { role: 'user', content: message }], temperature: 0.2,
             ...(provider.key === 'GROQ_API_KEY'
               ? { max_completion_tokens: 2048, reasoning_effort: 'medium', include_reasoning: false }
-              : { max_tokens: 1000 }),
+              // GPT-6 Luna is a reasoning model: it takes max_completion_tokens, and
+              // OpenAI's GPT-4.x migration guide recommends starting at effort none.
+              : provider.key === 'OPENAI_API_KEY'
+                ? { max_completion_tokens: 1000, reasoning_effort: 'none' }
+                : { max_tokens: 1000 }),
             ...(provider.key === 'OPENROUTER_API_KEY' ? { reasoning: { effort: 'low', exclude: true } } : {}),
           }),
         });
