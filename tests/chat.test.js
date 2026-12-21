@@ -20,6 +20,11 @@ test('uses OpenAI without an OpenRouter key and keeps conversation history', asy
   global.fetch = async (url, options) => {
     assert.equal(url,'https://api.openai.com/v1/chat/completions');
     assert.deepEqual(JSON.parse(options.body).messages,[{role:'system',content:'Prompt'},{role:'assistant',content:'Earlier answer'},{role:'user',content:'Question'}]);
+    const sent = JSON.parse(options.body);
+    assert.equal(sent.model,'gpt-6-luna');
+    assert.equal(sent.reasoning_effort,'none');
+    assert.equal(sent.max_completion_tokens,1000);
+    assert.equal(sent.max_tokens,undefined);
     return {ok:true,status:200,json:async()=>({choices:[{message:{content:'Reply'}}]})};
   };
   try { assert.equal((await requestReply('Prompt','Question',[{role:'assistant',content:'Earlier answer'}])).reply,'Reply'); }
